@@ -72,53 +72,74 @@ module control_unit (
   reg       dec_mem_addr_sel;
 
   always @(*) begin
-    dec_rr1   = rs1;
-    dec_rr2   = rs2;
-    dec_wr    = rd;
-    dec_we    = 0;
-    dec_aluop = opcode;
-    dec_m2s   = 0;
-    dec_m1s   = 0;
-    dec_mem_we          = 0;
-    dec_rf_wr_src       = 0;
-    dec_mem_addr_sel    = 0;
-    next_state          = IDLE;
+    dec_rr1          = rs1;
+    dec_rr2          = rs2;
+    dec_wr           = rd;
+    dec_we           = 0;
+    dec_aluop        = opcode;
+    dec_m2s          = 0;
+    dec_m1s          = 0;
+    dec_mem_we       = 0;
+    dec_rf_wr_src    = 0;
+    dec_mem_addr_sel = 0;
+    next_state       = IDLE;
 
-    if (opcode == LW) begin
-      dec_mem_addr_sel = 0;
-      if (state == IDLE) begin
-        dec_rr1   = rs1;  // address → regout1 → data_mem addr
-        dec_wr    = rd;
-        dec_rf_wr_src = 1;
-        next_state = MEM;
-      end else begin
-        dec_we    = 1;    // write mem data to reg file
-        dec_rf_wr_src = 1;
-        next_state = IDLE;
+    case (state)
+      IDLE: begin
+        case (opcode)
+          LW: begin
+            dec_mem_addr_sel = 0;
+            dec_rr1   = rs1;
+            dec_wr    = rd;
+            dec_rf_wr_src = 1;
+            next_state = MEM;
+          end
+          SW: begin
+            dec_mem_addr_sel = 1;
+            dec_rr1   = rs1;
+            dec_rr2   = rs2;
+            next_state = MEM;
+          end
+          LOADI: begin
+            dec_rr1   = 3'd0;
+            dec_wr    = rd;
+            dec_we    = 1;
+            dec_aluop = ADD;
+            dec_m2s   = 1;
+          end
+          default: begin
+            dec_rr1   = rs1;
+            dec_rr2   = rs2;
+            dec_wr    = rd;
+            dec_we    = 1;
+            dec_aluop = opcode;
+          end
+        endcase
       end
-    end else if (opcode == SW) begin
-      dec_mem_addr_sel = 1;
-      if (state == IDLE) begin
-        dec_rr1   = rs1;  // data → regout1 → data_mem write_data
-        dec_rr2   = rs2;  // addr → regout2 → data_mem addr
-        next_state = MEM;
-      end else begin
-        dec_mem_we = 1;   // write to data mem
-        next_state = IDLE;
+
+      MEM: begin
+        case (opcode)
+          LW: begin
+            dec_mem_addr_sel = 0;
+            dec_rr1   = rs1;
+            dec_wr    = rd;
+            dec_we    = 1;
+            dec_rf_wr_src = 1;
+            next_state = IDLE;
+          end
+          SW: begin
+            dec_mem_addr_sel = 1;
+            dec_rr1   = rs1;
+            dec_rr2   = rs2;
+            dec_mem_we = 1;
+            next_state = IDLE;
+          end
+          default: begin
+            next_state = IDLE;
+          end
+        endcase
       end
-    end else if (opcode == LOADI) begin
-      dec_rr1   = 3'd0;
-      dec_wr    = rd;
-      dec_we    = 1;
-      dec_aluop = ADD;
-      dec_m2s   = 1;
-    end else begin
-      dec_rr1   = rs1;
-      dec_rr2   = rs2;
-      dec_wr    = rd;
-      dec_we    = 1;
-      dec_aluop = opcode;
-    end
+    endcase
   end
 
   assign readreg1     = dec_rr1;
