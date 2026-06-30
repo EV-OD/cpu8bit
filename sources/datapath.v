@@ -8,7 +8,7 @@ module datapath (
   wire [2:0]  readreg1, readreg2, writereg;
   wire        write_en;
   wire [7:0]  immediate;
-  wire [2:0]  aluop;
+  wire [3:0]  aluop;
   wire        mux1_sel, mux2_sel;
   wire [7:0]  regout1, regout2;
   wire [7:0]  twos_out;

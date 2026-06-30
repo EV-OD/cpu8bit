@@ -8,7 +8,7 @@ module control_unit (
   output [2:0]  writereg,
   output        write_en,
   output [7:0]  immediate,
-  output [2:0]  aluop,
+  output [3:0]  aluop,
   output        mux1_sel,
   output        mux2_sel
 );
@@ -17,14 +17,15 @@ module control_unit (
 
   assign pc = pc_reg;
 
-  assign readreg1  = inst[12:10];
-  assign readreg2  = inst[9:7];
-  assign writereg  = inst[6:4];
-  assign write_en  = inst[3];
-  assign mux2_sel  = inst[2];
-  assign mux1_sel  = inst[1];
+  // inst = {IMM[7:0], ALUOP[3:0], RR1[2:0], RR2[2:0], WR[2:0], WE, M2S, M1S}
+  assign readreg1  = inst[11:9];
+  assign readreg2  = inst[8:6];
+  assign writereg  = inst[5:3];
+  assign write_en  = inst[2];
+  assign mux2_sel  = inst[1];
+  assign mux1_sel  = inst[0];
   assign immediate = inst[23:16];
-  assign aluop     = inst[15:13];
+  assign aluop     = inst[15:12];
 
   always @(negedge clk or posedge rst) begin
     if (rst)
