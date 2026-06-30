@@ -1,3 +1,4 @@
 *.vcd
+build/
 tb_datapath
 dump.tcl
