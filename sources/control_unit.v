@@ -49,21 +49,21 @@ module control_unit (
 
   always @(*) begin
     if (opcode == LOADI) begin
-      dec_rr1   = 3'd0;
-      dec_rr2   = rs2;
-      dec_wr    = rd;
-      dec_we    = 1;
-      dec_aluop = ADD;
-      dec_m2s   = 1;
-      dec_m1s   = 0;
+      dec_rr1   = 3'd0;    // read from r0 (always 0)
+      dec_rr2   = rs2;     // (unused, m2s=1 bypasses reg)
+      dec_wr    = rd;      // write destination
+      dec_we    = 1;       // enable write
+      dec_aluop = ADD;     // ALU does ADD for pass-through
+      dec_m2s   = 1;       // mux2 selects immediate
+      dec_m1s   = 0;       // mux1 selects raw regout2
     end else begin
-      dec_rr1   = rs1;
-      dec_rr2   = rs2;
-      dec_wr    = rd;
-      dec_we    = 1;
-      dec_aluop = opcode;
-      dec_m2s   = 0;
-      dec_m1s   = 0;
+      dec_rr1   = rs1;     // read rs1 → ALU b input
+      dec_rr2   = rs2;     // read rs2 → ALU a input
+      dec_wr    = rd;      // write destination
+      dec_we    = 1;       // enable write
+      dec_aluop = opcode;  // ALU op = instruction opcode
+      dec_m2s   = 0;       // mux2 selects mux1 output
+      dec_m1s   = 0;       // mux1 selects raw regout2
     end
   end
 
