@@ -1,0 +1,4 @@
+*.vcd
+alu_8bit_tb
+tb_datapath
+dump.tcl
