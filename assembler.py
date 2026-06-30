@@ -1,39 +1,48 @@
 import sys
 
 # ---------------------------------------------------------------------------
-# Instruction format:  {IMM[7:0], ALUOP[3:0], RR1[2:0], RR2[2:0], WR[2:0], WE, M2S, M1S}
-#                      [23:16]   [15:12]     [11:9]    [8:6]     [5:3]     [2] [1]  [0]
-# ALU = (M2S ? IMM : (M1S ? ~REGOUT2+1 : REGOUT2))  op  REGOUT1
+# Instruction format:  {IMM[7:0], OPCODE[3:0], RS1[2:0], RS2[2:0], RD[2:0], X, X, X}
+#                      [23:16]   [15:12]     [11:9]   [8:6]     [5:3]    [2] [1] [0]
 #
-# Assembly syntax:  OP rd, rs1, rs2
-# ALU a = regs[RR2], ALU b = regs[RR1]  →  RR2=rs1, RR1=rs2
+# Control unit decodes opcode and generates control signals:
 #
-# Mnemonic  ALUOP  M2S  M1S  ALU operation          Assembly
+#   Opcodes 0-14 (ALU ops):
+#     readreg1 = RS1, readreg2 = RS2, writereg = RD
+#     ALUOP = opcode,  WE = 1,  M2S = 0,  M1S = 0
+#     ALU = regs[RS2] op regs[RS1]  →  RD
+#
+#   Opcode 15 (LOADI):
+#     readreg1 = 0 (force r0), readreg2 = RS2, writereg = RD
+#     ALUOP = ADD,  WE = 1,  M2S = 1,  M1S = 0
+#     ALU = IMM + regs[0]  →  RD
+#
+# Mnemonic  OPCODE  Assembly
 # ---------------------------------------------------------------------------
-# LOADI     ADD    1    0    IMM + 0 → rd            LOADI rd, imm
-# ADD       ADD    0    0    rs1 + rs2 → rd          ADD   rd, rs1, rs2
-# SUB       SUB    0    0    rs1 - rs2 → rd          SUB   rd, rs1, rs2
-# AND       AND    0    0    rs1 & rs2 → rd          AND   rd, rs1, rs2
-# OR        OR     0    0    rs1 | rs2 → rd          OR    rd, rs1, rs2
-# XOR       XOR    0    0    rs1 ^ rs2 → rd          XOR   rd, rs1, rs2
-# NAND      NAND   0    0    ~(rs1 & rs2) → rd       NAND  rd, rs1, rs2
-# NOR       NOR    0    0    ~(rs1 | rs2) → rd       NOR   rd, rs1, rs2
-# XNOR      XNOR   0    0    ~(rs1 ^ rs2) → rd       XNOR  rd, rs1, rs2
-# PASSA     PASSA  0    0    rs1 → rd                PASSA rd, rs1
-# PASSB     PASSB  0    0    rs2 → rd                PASSB rd, rs2
-# NOTA      NOTA   0    0    ~rs1 → rd               NOTA  rd, rs1
-# NOTB      NOTB   0    0    ~rs2 → rd               NOTB  rd, rs2
-# SLL       SLL    0    0    rs1 << 1 → rd           SLL   rd, rs1
-# SRL       SRL    0    0    rs1 >> 1 → rd           SRL   rd, rs1
-# MUL       MUL    0    0    rs1 * rs2 → rd          MUL   rd, rs1, rs2
-# EQ        EQ     0    0    (rs1 == rs2) → rd       EQ    rd, rs1, rs2
+# ADD       0       ADD   rd, rs1, rs2    rd = rs1 + rs2
+# SUB       1       SUB   rd, rs1, rs2    rd = rs1 - rs2
+# AND       2       AND   rd, rs1, rs2    rd = rs1 & rs2
+# OR        3       OR    rd, rs1, rs2    rd = rs1 | rs2
+# XOR       4       XOR   rd, rs1, rs2    rd = rs1 ^ rs2
+# NAND      5       NAND  rd, rs1, rs2    rd = ~(rs1 & rs2)
+# NOR       6       NOR   rd, rs1, rs2    rd = ~(rs1 | rs2)
+# XNOR      7       XNOR  rd, rs1, rs2    rd = ~(rs1 ^ rs2)
+# PASSA     8       PASSA rd, rs1         rd = rs1
+# PASSB     9       PASSB rd, rs2         rd = rs2
+# NOTA      10      NOTA  rd, rs1         rd = ~rs1
+# NOTB      11      NOTB  rd, rs2         rd = ~rs2
+# SLL       12      SLL   rd, rs1         rd = rs1 << 1
+# SRL       13      SRL   rd, rs1         rd = rs1 >> 1
+# MUL       14      MUL   rd, rs1, rs2    rd = rs1 * rs2
+# LOADI     15      LOADI rd, imm         rd = imm     (decoder sets M2S=1, ALUOP=ADD)
 # ---------------------------------------------------------------------------
+# Note: ALU opcode 15 (EQ) is reserved and not exposed as a mnemonic.
+#       Opcode 15 is decoded by CU as LOADI (forces M2S=1, ALUOP=ADD).
 
 ALU_MAP = {
     "ADD": 0, "SUB": 1, "AND": 2, "OR": 3, "XOR": 4,
     "NAND": 5, "NOR": 6, "XNOR": 7,
     "PASSA": 8, "PASSB": 9, "NOTA": 10, "NOTB": 11,
-    "SLL": 12, "SRL": 13, "MUL": 14, "EQ": 15,
+    "SLL": 12, "SRL": 13, "MUL": 14,
 }
 
 
@@ -52,14 +61,14 @@ def assemble_line(line):
     if mne == "LOADI":
         rd = int(parts[1][1:])
         imm = int(parts[2])
-        return (imm << 16) | (0 << 12) | (0 << 9) | (rd << 6) | (rd << 3) | (1 << 2) | (1 << 1) | (0 << 0)
+        return (imm << 16) | (15 << 12) | (0 << 9) | (rd << 6) | (rd << 3)
 
     if mne in ALU_MAP:
         op = ALU_MAP[mne]
         rd = int(parts[1][1:])
-        rs1 = int(parts[2][1:])   # RR2 = rs1  (ALU a)
-        rs2 = int(parts[3][1:]) if len(parts) > 3 else 0  # RR1 = rs2 (ALU b)
-        return (0 << 16) | (op << 12) | (rs2 << 9) | (rs1 << 6) | (rd << 3) | (1 << 2) | (0 << 1) | (0 << 0)
+        rs1 = int(parts[2][1:])
+        rs2 = int(parts[3][1:]) if len(parts) > 3 else 0
+        return (0 << 16) | (op << 12) | (rs2 << 9) | (rs1 << 6) | (rd << 3)
 
     print(f"unknown: {mne}", file=sys.stderr)
     return None
