@@ -10,11 +10,9 @@ module tb_datapath;
 
   always @(posedge clk) begin
     if (~rst)
-      $display("pc=%d  opcode=%d  inst=%h  rr1=%d rr2=%d wr=%d we=%d aluop=%d m2s=%d m1s=%d  alu_a=%d alu_b=%d alu_out=%d",
-        dut.pc, dut.inst[15:12], dut.inst,
-        dut.readreg1, dut.readreg2, dut.writereg,
-        dut.write_en, dut.aluop, dut.mux2_sel, dut.mux1_sel,
-        dut.alu.a, dut.alu.b, dut.alu.out);
+      $display("pc=%d  opcode=%d  state=%d  inst=%h  we=%d mem_we=%d rf_src=%d  alu_out=%d",
+        dut.pc, dut.inst[15:12], dut.state_debug, dut.inst,
+        dut.write_en, dut.mem_we, dut.rf_wr_src, dut.alu.out);
   end
 
   initial begin
@@ -24,12 +22,12 @@ module tb_datapath;
     clk = 0; rst = 1;
     #10 rst = 0;
 
-    #170;
+    #100;
 
-    $display("r1=%d  r2=%d  r3=%d  r4=%d  r5=%d  r6=%d  r7=%d",
-      dut.rf.regs[1], dut.rf.regs[2], dut.rf.regs[3],
-      dut.rf.regs[4], dut.rf.regs[5], dut.rf.regs[6],
-      dut.rf.regs[7]);
+    $display("r1=%d  r2=%d  r3=%d  r4=%d",
+      dut.rf.regs[1], dut.rf.regs[2],
+      dut.rf.regs[3], dut.rf.regs[4]);
+    $display("mem[5]=%d", dut.dmem.mem[5]);
 
     $finish;
   end

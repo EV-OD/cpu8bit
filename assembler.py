@@ -6,13 +6,19 @@ import sys
 #
 # Control unit decodes opcode and generates control signals:
 #
-#   Opcodes 0-14 (ALU ops):
+#   Opcodes 0-12 (ALU ops):
 #     readreg1 = RS1, readreg2 = RS2, writereg = RD
 #     ALUOP = opcode,  WE = 1,  M2S = 0,  M1S = 0
 #     ALU = regs[RS2] op regs[RS1]  →  RD
 #
+#   Opcode 13 (LW): load word from memory
+#     Load mem[regs[RS1]] into RD  (2 cycles)
+#
+#   Opcode 14 (SW): store word to memory
+#     Store regs[RS1] into mem[regs[RS2]]  (2 cycles)
+#
 #   Opcode 15 (LOADI):
-#     readreg1 = 0 (force r0), readreg2 = RS2, writereg = RD
+#     readreg1 = 0 (force r0), writereg = RD
 #     ALUOP = ADD,  WE = 1,  M2S = 1,  M1S = 0
 #     ALU = IMM + regs[0]  →  RD
 #
@@ -31,19 +37,19 @@ import sys
 # NOTA      10      NOTA  rd, rs1         rd = ~rs1
 # NOTB      11      NOTB  rd, rs2         rd = ~rs2
 # SLL       12      SLL   rd, rs1         rd = rs1 << 1
-# SRL       13      SRL   rd, rs1         rd = rs1 >> 1
-# MUL       14      MUL   rd, rs1, rs2    rd = rs1 * rs2
-# LOADI     15      LOADI rd, imm         rd = imm     (decoder sets M2S=1, ALUOP=ADD)
+# LW        13      LW    rd, [rs1]       rd = mem[rs1]        (2 cycles)
+# SW        14      SW    rs1, [rs2]      mem[rs2] = rs1       (2 cycles)
+# LOADI     15      LOADI rd, imm         rd = imm
 # ---------------------------------------------------------------------------
-# Note: ALU opcode 15 (EQ) is reserved and not exposed as a mnemonic.
-#       Opcode 15 is decoded by CU as LOADI (forces M2S=1, ALUOP=ADD).
 
 ALU_MAP = {
     "ADD": 0, "SUB": 1, "AND": 2, "OR": 3, "XOR": 4,
     "NAND": 5, "NOR": 6, "XNOR": 7,
     "PASSA": 8, "PASSB": 9, "NOTA": 10, "NOTB": 11,
-    "SLL": 12, "SRL": 13, "MUL": 14,
+    "SLL": 12,
 }
+
+MEM_MAP = {"LW": 13, "SW": 14}
 
 
 def assemble_line(line):
@@ -55,7 +61,7 @@ def assemble_line(line):
     if not line:
         return None
 
-    parts = line.replace(",", " ").split()
+    parts = line.replace(",", " ").replace("[", " ").replace("]", " ").split()
     mne = parts[0].upper()
 
     if mne == "LOADI":
@@ -69,6 +75,17 @@ def assemble_line(line):
         rs1 = int(parts[2][1:])
         rs2 = int(parts[3][1:]) if len(parts) > 3 else 0
         return (0 << 16) | (op << 12) | (rs2 << 9) | (rs1 << 6) | (rd << 3)
+
+    if mne in MEM_MAP:
+        op = MEM_MAP[mne]
+        if mne == "LW":
+            rd = int(parts[1][1:])
+            rs1 = int(parts[2][1:])
+            return (0 << 16) | (op << 12) | (rs1 << 9) | (0 << 6) | (rd << 3)
+        else:
+            rs1 = int(parts[1][1:])
+            rs2 = int(parts[2][1:])
+            return (0 << 16) | (op << 12) | (rs1 << 9) | (rs2 << 6) | (0 << 3)
 
     print(f"unknown: {mne}", file=sys.stderr)
     return None
