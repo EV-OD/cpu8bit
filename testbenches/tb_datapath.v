@@ -8,6 +8,15 @@ module tb_datapath;
 
   always #5 clk = ~clk;
 
+  always @(posedge clk) begin
+    if (~rst)
+      $display("pc=%d  opcode=%d  inst=%h  rr1=%d rr2=%d wr=%d we=%d aluop=%d m2s=%d m1s=%d  alu_a=%d alu_b=%d alu_out=%d",
+        dut.pc, dut.inst[15:12], dut.inst,
+        dut.readreg1, dut.readreg2, dut.writereg,
+        dut.write_en, dut.aluop, dut.mux2_sel, dut.mux1_sel,
+        dut.alu.a, dut.alu.b, dut.alu.out);
+  end
+
   initial begin
     $dumpfile("datapath.vcd");
     $dumpvars(0, tb_datapath);
