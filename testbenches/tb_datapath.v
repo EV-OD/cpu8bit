@@ -17,9 +17,10 @@ module tb_datapath;
 
     #80;
 
-    $display("r0=%d  r1=%d  r2=%d  r3=%d  r4=%d  r5=%d",
+    $display("r0=%d  r1=%d  r2=%d  r3=%d  r4=%d  r5=%d  r6=%d",
       dut.rf.regs[0], dut.rf.regs[1], dut.rf.regs[2],
-      dut.rf.regs[3], dut.rf.regs[4], dut.rf.regs[5]);
+      dut.rf.regs[3], dut.rf.regs[4], dut.rf.regs[5],
+      dut.rf.regs[6]);
 
     $finish;
   end
