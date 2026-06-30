@@ -13,10 +13,22 @@ module control_unit (
   output        mux2_sel
 );
 
-  localparam ADD = 4'd0, SUB = 4'd1, AND = 4'd2, OR  = 4'd3, XOR = 4'd4;
-  localparam NAND = 4'd5, NOR = 4'd6, XNOR = 4'd7;
-  localparam PASSA = 4'd8, PASSB = 4'd9, NOTA = 4'd10, NOTB = 4'd11;
-  localparam SLL = 4'd12, SRL = 4'd13, MUL = 4'd14, LOADI = 4'd15;
+  localparam ADD   = 4'd0;
+  localparam SUB   = 4'd1;
+  localparam AND   = 4'd2;
+  localparam OR    = 4'd3;
+  localparam XOR   = 4'd4;
+  localparam NAND  = 4'd5;
+  localparam NOR   = 4'd6;
+  localparam XNOR  = 4'd7;
+  localparam PASSA = 4'd8;
+  localparam PASSB = 4'd9;
+  localparam NOTA  = 4'd10;
+  localparam NOTB  = 4'd11;
+  localparam SLL   = 4'd12;
+  localparam SRL   = 4'd13;
+  localparam MUL   = 4'd14;
+  localparam LOADI = 4'd15;
 
   reg [7:0] pc_reg;
   assign pc = pc_reg;
@@ -27,18 +39,48 @@ module control_unit (
   wire [2:0] rd     = inst[5:3];
   wire [7:0] imm    = inst[23:16];
 
-  assign readreg1 = (opcode == LOADI) ? 3'd0 : rs1;
-  assign readreg2 = rs2;
-  assign writereg = rd;
-  assign write_en = 1;
-  assign mux2_sel = (opcode == LOADI);
-  assign mux1_sel = 0;
+  reg [2:0] dec_rr1;
+  reg [2:0] dec_rr2;
+  reg [2:0] dec_wr;
+  reg       dec_we;
+  reg [3:0] dec_aluop;
+  reg       dec_m2s;
+  reg       dec_m1s;
+
+  always @(*) begin
+    if (opcode == LOADI) begin
+      dec_rr1   = 3'd0;
+      dec_rr2   = rs2;
+      dec_wr    = rd;
+      dec_we    = 1;
+      dec_aluop = ADD;
+      dec_m2s   = 1;
+      dec_m1s   = 0;
+    end else begin
+      dec_rr1   = rs1;
+      dec_rr2   = rs2;
+      dec_wr    = rd;
+      dec_we    = 1;
+      dec_aluop = opcode;
+      dec_m2s   = 0;
+      dec_m1s   = 0;
+    end
+  end
+
+  assign readreg1 = dec_rr1;
+  assign readreg2 = dec_rr2;
+  assign writereg = dec_wr;
+  assign write_en = dec_we;
+  assign aluop    = dec_aluop;
+  assign mux2_sel = dec_m2s;
+  assign mux1_sel = dec_m1s;
   assign immediate = imm;
-  assign aluop     = (opcode == LOADI) ? ADD : opcode;
 
   always @(negedge clk or posedge rst) begin
-    if (rst) pc_reg <= 8'd0;
-    else     pc_reg <= pc_reg + 8'd1;
+    if (rst)
+      pc_reg <= 8'd0;
+    else
+      pc_reg <= pc_reg + 8'd1;
   end
 
 endmodule
