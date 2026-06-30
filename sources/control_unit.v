@@ -1,20 +1,20 @@
 module control_unit (
-  input        clk,
-  input        rst,
-  input  [23:0] inst,
-  output [7:0]  pc,
-  output [2:0]  readreg1,
-  output [2:0]  readreg2,
-  output [2:0]  writereg,
-  output        write_en,
+  input         clk,
+  input         rst,
+  input  [23:0] instruction,
+  output [7:0]  program_counter,
+  output [2:0]  read_addr_1,
+  output [2:0]  read_addr_2,
+  output [2:0]  write_addr,
+  output        write_enable,
   output [7:0]  immediate,
-  output [3:0]  aluop,
-  output        mux1_sel,
-  output        mux2_sel,
-  output        mem_we,
-  output        rf_wr_src,
-  output        mem_addr_sel,
-  output        state_debug
+  output [3:0]  alu_op,
+  output        mux1_select,
+  output        mux2_select,
+  output        mem_write_enable,
+  output        rf_write_source,
+  output        mem_addr_select,
+  output        state
 );
 
   localparam ADD   = 4'd0;
@@ -36,83 +36,83 @@ module control_unit (
 
   localparam IDLE = 1'b0, MEM = 1'b1;
 
-  reg [7:0] pc_reg;
-  assign pc = pc_reg;
+  reg [7:0] program_counter_reg;
+  assign program_counter = program_counter_reg;
 
-  wire [3:0] opcode = inst[15:12];
-  wire [2:0] rs1    = inst[11:9];
-  wire [2:0] rs2    = inst[8:6];
-  wire [2:0] rd     = inst[5:3];
-  wire [7:0] imm    = inst[23:16];
+  wire [3:0] opcode = instruction[15:12];
+  wire [2:0] rs1    = instruction[11:9];
+  wire [2:0] rs2    = instruction[8:6];
+  wire [2:0] rd     = instruction[5:3];
+  wire [7:0] imm    = instruction[23:16];
 
-  reg       state, next_state;
-  assign state_debug = state;
+  reg       current_state, next_state;
+  assign state = current_state;
 
   always @(posedge clk or posedge rst) begin
-    if (rst) state <= IDLE;
-    else     state <= next_state;
+    if (rst) current_state <= IDLE;
+    else     current_state <= next_state;
   end
 
   always @(negedge clk or posedge rst) begin
     if (rst)
-      pc_reg <= 8'd0;
-    else if (state == IDLE)
-      pc_reg <= pc_reg + 8'd1;
+      program_counter_reg <= 8'd0;
+    else if (current_state == IDLE)
+      program_counter_reg <= program_counter_reg + 8'd1;
   end
 
-  reg [2:0] dec_rr1;
-  reg [2:0] dec_rr2;
-  reg [2:0] dec_wr;
-  reg       dec_we;
-  reg [3:0] dec_aluop;
-  reg       dec_m2s;
-  reg       dec_m1s;
-  reg       dec_mem_we;
-  reg       dec_rf_wr_src;
-  reg       dec_mem_addr_sel;
+  reg [2:0] decoded_read_addr_1;
+  reg [2:0] decoded_read_addr_2;
+  reg [2:0] decoded_write_addr;
+  reg       decoded_write_enable;
+  reg [3:0] decoded_alu_op;
+  reg       decoded_mux2_select;
+  reg       decoded_mux1_select;
+  reg       decoded_mem_write_enable;
+  reg       decoded_rf_write_source;
+  reg       decoded_mem_addr_select;
 
   always @(*) begin
-    dec_rr1          = rs1;
-    dec_rr2          = rs2;
-    dec_wr           = rd;
-    dec_we           = 0;
-    dec_aluop        = opcode;
-    dec_m2s          = 0;
-    dec_m1s          = 0;
-    dec_mem_we       = 0;
-    dec_rf_wr_src    = 0;
-    dec_mem_addr_sel = 0;
-    next_state       = IDLE;
+    decoded_read_addr_1   = rs1;
+    decoded_read_addr_2   = rs2;
+    decoded_write_addr    = rd;
+    decoded_write_enable  = 0;
+    decoded_alu_op        = opcode;
+    decoded_mux2_select   = 0;
+    decoded_mux1_select   = 0;
+    decoded_mem_write_enable = 0;
+    decoded_rf_write_source   = 0;
+    decoded_mem_addr_select    = 0;
+    next_state            = IDLE;
 
-    case (state)
+    case (current_state)
       IDLE: begin
         case (opcode)
           LW: begin
-            dec_mem_addr_sel = 0;
-            dec_rr1   = rs1;
-            dec_wr    = rd;
-            dec_rf_wr_src = 1;
+            decoded_mem_addr_select = 0;
+            decoded_read_addr_1 = rs1;
+            decoded_write_addr  = rd;
+            decoded_rf_write_source = 1;
             next_state = MEM;
           end
           SW: begin
-            dec_mem_addr_sel = 1;
-            dec_rr1   = rs1;
-            dec_rr2   = rs2;
+            decoded_mem_addr_select = 1;
+            decoded_read_addr_1 = rs1;
+            decoded_read_addr_2 = rs2;
             next_state = MEM;
           end
           LOADI: begin
-            dec_rr1   = 3'd0;
-            dec_wr    = rd;
-            dec_we    = 1;
-            dec_aluop = ADD;
-            dec_m2s   = 1;
+            decoded_read_addr_1 = 3'd0;
+            decoded_write_addr  = rd;
+            decoded_write_enable = 1;
+            decoded_alu_op = ADD;
+            decoded_mux2_select  = 1;
           end
           default: begin
-            dec_rr1   = rs1;
-            dec_rr2   = rs2;
-            dec_wr    = rd;
-            dec_we    = 1;
-            dec_aluop = opcode;
+            decoded_read_addr_1 = rs1;
+            decoded_read_addr_2 = rs2;
+            decoded_write_addr  = rd;
+            decoded_write_enable = 1;
+            decoded_alu_op = opcode;
           end
         endcase
       end
@@ -120,18 +120,18 @@ module control_unit (
       MEM: begin
         case (opcode)
           LW: begin
-            dec_mem_addr_sel = 0;
-            dec_rr1   = rs1;
-            dec_wr    = rd;
-            dec_we    = 1;
-            dec_rf_wr_src = 1;
+            decoded_mem_addr_select = 0;
+            decoded_read_addr_1 = rs1;
+            decoded_write_addr  = rd;
+            decoded_write_enable = 1;
+            decoded_rf_write_source = 1;
             next_state = IDLE;
           end
           SW: begin
-            dec_mem_addr_sel = 1;
-            dec_rr1   = rs1;
-            dec_rr2   = rs2;
-            dec_mem_we = 1;
+            decoded_mem_addr_select = 1;
+            decoded_read_addr_1 = rs1;
+            decoded_read_addr_2 = rs2;
+            decoded_mem_write_enable = 1;
             next_state = IDLE;
           end
           default: begin
@@ -142,16 +142,16 @@ module control_unit (
     endcase
   end
 
-  assign readreg1     = dec_rr1;
-  assign readreg2     = dec_rr2;
-  assign writereg     = dec_wr;
-  assign write_en     = dec_we;
-  assign aluop        = dec_aluop;
-  assign mux2_sel     = dec_m2s;
-  assign mux1_sel     = dec_m1s;
-  assign immediate    = imm;
-  assign mem_we       = dec_mem_we;
-  assign rf_wr_src    = dec_rf_wr_src;
-  assign mem_addr_sel = dec_mem_addr_sel;
+  assign read_addr_1       = decoded_read_addr_1;
+  assign read_addr_2       = decoded_read_addr_2;
+  assign write_addr        = decoded_write_addr;
+  assign write_enable      = decoded_write_enable;
+  assign alu_op            = decoded_alu_op;
+  assign mux2_select       = decoded_mux2_select;
+  assign mux1_select       = decoded_mux1_select;
+  assign immediate         = imm;
+  assign mem_write_enable  = decoded_mem_write_enable;
+  assign rf_write_source   = decoded_rf_write_source;
+  assign mem_addr_select   = decoded_mem_addr_select;
 
 endmodule

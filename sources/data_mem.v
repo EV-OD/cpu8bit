@@ -2,17 +2,17 @@ module data_mem (
   input        clk,
   input  [7:0] addr,
   input  [7:0] write_data,
-  input        write_en,
+  input        write_enable,
   output [7:0] read_data
 );
 
-  reg [7:0] mem [0:255];
+  reg [7:0] memory [0:255];
 
-  assign read_data = mem[addr];
+  assign read_data = memory[addr];
 
   always @(posedge clk) begin
-    if (write_en)
-      mem[addr] <= write_data;
+    if (write_enable)
+      memory[addr] <= write_data;
   end
 
 endmodule

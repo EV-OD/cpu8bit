@@ -3,71 +3,86 @@ module datapath (
   input       rst
 );
 
-  wire [7:0]  pc;
-  wire [23:0] inst;
-  wire [2:0]  readreg1, readreg2, writereg;
-  wire        write_en;
+  wire [7:0]  program_counter;
+  wire [23:0] instruction;
+  wire [2:0]  read_addr_1, read_addr_2, write_addr;
+  wire        write_enable;
   wire [7:0]  immediate;
-  wire [3:0]  aluop;
-  wire        mux1_sel, mux2_sel;
-  wire [7:0]  regout1, regout2;
-  wire [7:0]  twos_out;
-  wire [7:0]  mux1_out, mux2_out;
+  wire [3:0]  alu_op;
+  wire        mux1_select, mux2_select;
+  wire [7:0]  read_data_1, read_data_2;
+  wire [7:0]  twos_result;
+  wire [7:0]  mux1_result, mux2_result;
   wire [7:0]  alu_result;
-  wire        mem_we, rf_wr_src, mem_addr_sel;
+  wire        mem_write_enable, rf_write_source, mem_addr_select;
   wire [7:0]  mem_read_data;
   wire [7:0]  mem_addr;
   wire [7:0]  rf_write_data;
-  wire        state_debug;
+  wire        state;
 
   mux_2x1 addr_mux (
-    .sel(mem_addr_sel), .in0(regout1), .in1(regout2), .out(mem_addr)
+    .sel(mem_addr_select),
+    .in0(read_data_1),
+    .in1(read_data_2),
+    .out(mem_addr)
   );
 
-  mux_2x1 wr_mux (
-    .sel(rf_wr_src), .in0(alu_result), .in1(mem_read_data), .out(rf_write_data)
+  mux_2x1 write_data_mux (
+    .sel(rf_write_source),
+    .in0(alu_result),
+    .in1(mem_read_data),
+    .out(rf_write_data)
   );
 
   control_unit cu (
-    .clk(clk), .rst(rst), .inst(inst),
-    .pc(pc), .readreg1(readreg1), .readreg2(readreg2),
-    .writereg(writereg), .write_en(write_en),
-    .immediate(immediate), .aluop(aluop),
-    .mux1_sel(mux1_sel), .mux2_sel(mux2_sel),
-    .mem_we(mem_we), .rf_wr_src(rf_wr_src),
-    .mem_addr_sel(mem_addr_sel), .state_debug(state_debug)
+    .clk(clk), .rst(rst), .instruction(instruction),
+    .program_counter(program_counter),
+    .read_addr_1(read_addr_1), .read_addr_2(read_addr_2),
+    .write_addr(write_addr), .write_enable(write_enable),
+    .immediate(immediate), .alu_op(alu_op),
+    .mux1_select(mux1_select), .mux2_select(mux2_select),
+    .mem_write_enable(mem_write_enable),
+    .rf_write_source(rf_write_source),
+    .mem_addr_select(mem_addr_select),
+    .state(state)
   );
 
   inst_memory imem (
-    .addr(pc), .inst(inst)
+    .addr(program_counter), .inst(instruction)
   );
 
   reg_file rf (
-    .clk(clk), .write_en(write_en),
-    .read_addr1(readreg1), .read_addr2(readreg2),
-    .write_addr(writereg), .write_data(rf_write_data),
-    .read_data1(regout1), .read_data2(regout2)
+    .clk(clk), .write_enable(write_enable),
+    .read_addr_1(read_addr_1), .read_addr_2(read_addr_2),
+    .write_addr(write_addr), .write_data(rf_write_data),
+    .read_data_1(read_data_1), .read_data_2(read_data_2)
   );
 
   twos_comp tc (
-    .data(regout2), .result(twos_out)
+    .data(read_data_2), .result(twos_result)
   );
 
-  mux_2x1 mux1 (
-    .sel(mux1_sel), .in0(regout2), .in1(twos_out), .out(mux1_out)
+  mux_2x1 alu_input_mux_1 (
+    .sel(mux1_select),
+    .in0(read_data_2),
+    .in1(twos_result),
+    .out(mux1_result)
   );
 
-  mux_2x1 mux2 (
-    .sel(mux2_sel), .in0(mux1_out), .in1(immediate), .out(mux2_out)
+  mux_2x1 alu_input_mux_2 (
+    .sel(mux2_select),
+    .in0(mux1_result),
+    .in1(immediate),
+    .out(mux2_result)
   );
 
   alu_8bit alu (
-    .a(mux2_out), .b(regout1), .op(aluop), .out(alu_result)
+    .a(mux2_result), .b(read_data_1), .op(alu_op), .out(alu_result)
   );
 
   data_mem dmem (
     .clk(clk), .addr(mem_addr),
-    .write_data(regout1), .write_en(mem_we),
+    .write_data(read_data_1), .write_enable(mem_write_enable),
     .read_data(mem_read_data)
   );
 
