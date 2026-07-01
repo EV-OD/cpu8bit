@@ -62,6 +62,7 @@ def assemble_line(line):
         return None
 
     parts = line.replace(",", " ").replace("[", " ").replace("]", " ").split()
+    print(parts)
     mne = parts[0].upper()
 
     if mne == "LOADI":

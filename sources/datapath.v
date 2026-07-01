@@ -12,7 +12,6 @@ module datapath (
   wire        mux1_select, mux2_select;
   wire [7:0]  read_data_1, read_data_2;
   wire [7:0]  twos_result;
-  wire [7:0]  mux1_result, mux2_result;
   wire [7:0]  alu_result;
   wire        mem_write_enable, rf_write_source, mem_addr_select;
   wire [7:0]  mem_read_data;
@@ -20,19 +19,8 @@ module datapath (
   wire [7:0]  rf_write_data;
   wire        state;
 
-  mux_2x1 addr_mux (
-    .sel(mem_addr_select),
-    .in0(read_data_1),
-    .in1(read_data_2),
-    .out(mem_addr)
-  );
-
-  mux_2x1 write_data_mux (
-    .sel(rf_write_source),
-    .in0(alu_result),
-    .in1(mem_read_data),
-    .out(rf_write_data)
-  );
+  assign mem_addr      = mem_addr_select ? read_data_2     : read_data_1;
+  assign rf_write_data = rf_write_source ? mem_read_data   : alu_result;
 
   control_unit cu (
     .clk(clk), .rst(rst), .instruction(instruction),
@@ -62,22 +50,9 @@ module datapath (
     .data(read_data_2), .result(twos_result)
   );
 
-  mux_2x1 alu_input_mux_1 (
-    .sel(mux1_select),
-    .in0(read_data_2),
-    .in1(twos_result),
-    .out(mux1_result)
-  );
-
-  mux_2x1 alu_input_mux_2 (
-    .sel(mux2_select),
-    .in0(mux1_result),
-    .in1(immediate),
-    .out(mux2_result)
-  );
-
   alu_8bit alu (
-    .a(mux2_result), .b(read_data_1), .op(alu_op), .out(alu_result)
+    .a(mux2_select ? immediate : (mux1_select ? twos_result : read_data_2)),
+    .b(read_data_1), .op(alu_op), .out(alu_result)
   );
 
   data_mem dmem (
