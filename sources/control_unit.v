@@ -107,7 +107,7 @@ module control_unit (
             d_read_addr_1 = 3'd0;
             d_write_addr  = rd;
             d_write_enable = 1;
-            d_alu_op = ADD;
+            d_alu_op = PASSA;
             d_mux2_select  = 1;
           end
           default: begin
