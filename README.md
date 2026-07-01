@@ -87,6 +87,9 @@ r4= 7  r5= 2  r6=11  r7= 9
 mem[5]=13
 ```
 
+
+![Datapath Waveform](datapath_waveform.png)
+
 ## Files
 
 - `sources/control_unit.v` — instruction decode, FSM, PC logic, control signals
@@ -110,5 +113,5 @@ cd lab2
 python3 assembler.py program.s
 iverilog -o tb sources/*.v testbenches/tb_datapath.v
 vvp tb
-gtkwave datapath.vcd --script=waves.tcl
+gtkwave datapath.vcd
 ```
