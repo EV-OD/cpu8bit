@@ -18,9 +18,9 @@ bits:  [23:16]  [15:12]  [11:9]  [8:6]  [5:3]  [2:0]
 | 6 | NOR | `NOR rd, rs1, rs2` | 0 | rs2 | rs1 | rd |
 | 7 | XNOR | `XNOR rd, rs1, rs2` | 0 | rs2 | rs1 | rd |
 | 8 | PASSA | `PASSA rd, rs1` | 0 | 0 | rs1 | rd |
-| 9 | PASSB | `PASSB rd, rs2` | 0 | 0 | rs2 | rd |
+| 9 | PASSB | `PASSB rd, rs2` | 0 | rs2 | 0 | rd |
 | 10 | NOTA | `NOTA rd, rs1` | 0 | 0 | rs1 | rd |
-| 11 | NOTB | `NOTB rd, rs2` | 0 | 0 | rs2 | rd |
+| 11 | NOTB | `NOTB rd, rs2` | 0 | rs2 | 0 | rd |
 | 12 | SLL | `SLL rd, rs1` | 0 | 0 | rs1 | rd |
 | 13 | LW | `LW rd, [rs1]` | 0 | rs1 | 0 | rd |
 | 14 | SW | `SW rs1, [rs2]` | 0 | rs1 | rs2 | 0 |
