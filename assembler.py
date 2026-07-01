@@ -73,6 +73,9 @@ def assemble_line(line):
     if mne in ALU_MAP:
         op = ALU_MAP[mne]
         rd = int(parts[1][1:])
+        if mne in ("PASSB", "NOTB"):
+            rs2 = int(parts[2][1:])
+            return (0 << 16) | (op << 12) | (rs2 << 9) | (0 << 6) | (rd << 3)
         rs1 = int(parts[2][1:])
         rs2 = int(parts[3][1:]) if len(parts) > 3 else 0
         return (0 << 16) | (op << 12) | (rs2 << 9) | (rs1 << 6) | (rd << 3)

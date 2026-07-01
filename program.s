@@ -16,7 +16,9 @@ XNOR  r0, r1, r2   # r0 = ~(10 ^ 3) = ~9 = 246
 
 # Unary ALU ops: rd = op rs1
 PASSA r0, r3       # r0 = r3 = 13
+PASSB r0, r4       # r0 = r4 = 7
 NOTA  r0, r3       # r0 = ~13 = 242
+NOTB  r0, r4       # r0 = ~7 = 248
 SLL   r0, r3       # r0 = 13 << 1 = 26
 
 # Memory store / load
